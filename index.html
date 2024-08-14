@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Performance Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #21253a;
+      --accent: #4f7fe8;
+      --accent2: #e85c4f;
+      --accent3: #4fcd8a;
+      --text: #e8eaf0;
+      --text-dim: #8b91a8;
+      --border: #2a2f45;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    header span {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+    }
+
+    .kpi-card .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .kpi-card .value {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .kpi-card .change {
+      font-size: 0.8rem;
+      margin-top: 6px;
+      color: var(--text-dim);
+    }
+
+    .change.up { color: var(--accent3); }
+    .change.down { color: var(--accent2); }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .chart-card h2 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 18px;
+    }
+
+    .chart-wrapper {
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 500;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .badge.high { background: rgba(79,205,138,0.15); color: var(--accent3); }
+    .badge.med  { background: rgba(79,127,232,0.15); color: var(--accent); }
+    .badge.low  { background: rgba(232,92,79,0.15);  color: var(--accent2); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Sales Performance Dashboard</h1>
+  <span id="dateLabel"></span>
+</header>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="label">Total Revenue</div>
+    <div class="value">$842K</div>
+    <div class="change up">↑ 12.4% vs last quarter</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Orders</div>
+    <div class="value">3,241</div>
+    <div class="change up">↑ 8.1% vs last quarter</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Avg Order Value</div>
+    <div class="value">$260</div>
+    <div class="change up">↑ 3.9% vs last quarter</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Conversion Rate</div>
+    <div class="value">3.8%</div>
+    <div class="change down">↓ 0.3pp vs last quarter</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Active Customers</div>
+    <div class="value">1,187</div>
+    <div class="change up">↑ 5.2% vs last quarter</div>
+  </div>
+</div>
+
+<div class="chart-grid">
+  <div class="chart-card">
+    <h2>Monthly Revenue</h2>
+    <div class="chart-wrapper">
+      <canvas id="revenueChart" height="100"></canvas>
+    </div>
+  </div>
+  <div class="chart-card">
+    <h2>Revenue by Category</h2>
+    <div class="chart-wrapper">
+      <canvas id="donutChart" height="180"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="chart-grid-2">
+  <div class="chart-card">
+    <h2>Top Products</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Revenue</th>
+          <th>Units</th>
+          <th>Trend</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Pro Subscription</td><td>$218K</td><td>870</td><td><span class="badge high">High</span></td></tr>
+        <tr><td>Enterprise Plan</td><td>$185K</td><td>124</td><td><span class="badge high">High</span></td></tr>
+        <tr><td>Starter Pack</td><td>$142K</td><td>1,420</td><td><span class="badge med">Stable</span></td></tr>
+        <tr><td>Add-ons Bundle</td><td>$98K</td><td>612</td><td><span class="badge med">Stable</span></td></tr>
+        <tr><td>Legacy Plan</td><td>$52K</td><td>215</td><td><span class="badge low">Declining</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="chart-card">
+    <h2>Weekly Orders</h2>
+    <div class="chart-wrapper">
+      <canvas id="weeklyChart" height="165"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('dateLabel').textContent = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  const months = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
+  const revenue = [58, 64, 70, 75, 68, 92, 85, 95, 112, 108];
+
+  const commonOptions = {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2a2f45' }, ticks: { color: '#8b91a8' } },
+      y: { grid: { color: '#2a2f45' }, ticks: { color: '#8b91a8' } }
+    }
+  };
+
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        data: revenue,
+        backgroundColor: months.map((_, i) => i === revenue.length - 1 ? '#4f7fe8' : 'rgba(79,127,232,0.35)'),
+        borderColor: '#4f7fe8',
+        borderWidth: 1,
+        borderRadius: 4
+      }]
+    },
+    options: { ...commonOptions }
+  });
+
+  new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Subscriptions', 'Enterprise', 'Services', 'Other'],
+      datasets: [{
+        data: [48, 22, 19, 11],
+        backgroundColor: ['#4f7fe8', '#4fcd8a', '#e8b84f', '#e85c4f'],
+        borderWidth: 0,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '68%',
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: { color: '#8b91a8', padding: 12, font: { size: 11 } }
+        }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('weeklyChart'), {
+    type: 'line',
+    data: {
+      labels: ['Wk 1','Wk 2','Wk 3','Wk 4','Wk 5','Wk 6','Wk 7','Wk 8'],
+      datasets: [{
+        data: [310, 295, 380, 355, 420, 395, 450, 436],
+        borderColor: '#4fcd8a',
+        backgroundColor: 'rgba(79,205,138,0.08)',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: '#4fcd8a',
+        tension: 0.4,
+        fill: true
+      }]
+    },
+    options: {
+      ...commonOptions,
+      plugins: { legend: { display: false } }
+    }
+  });
+</script>
+
+</body>
+</html>
